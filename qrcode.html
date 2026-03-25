@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Générateur QR Code</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0a14; --card: #13131f; --border: #2a2a40;
+    --accent2: #ffd93d; --purple: #a855f7; --accent1: #ff6b6b;
+    --text: #f0f0ff; --muted: #888aaa; --radius: 20px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 30px 20px;
+  }
+  .container {
+    max-width: 440px; width: 100%;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 28px; padding: 36px 28px; text-align: center;
+  }
+  h1 {
+    font-family: 'Unbounded', sans-serif; font-size: 22px; font-weight: 900;
+    background: linear-gradient(135deg, #fff, var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text; margin-bottom: 8px;
+  }
+  p { color: var(--muted); font-size: 13px; margin-bottom: 24px; line-height: 1.5; }
+
+  .input-group { margin-bottom: 20px; text-align: left; }
+  .input-group label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 8px; }
+  .input-group input {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 16px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-group input:focus { border-color: var(--purple); }
+
+  .btn {
+    width: 100%; padding: 14px; border-radius: 50px; border: none;
+    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600;
+    cursor: pointer; background: linear-gradient(135deg, var(--purple), var(--accent1));
+    color: #fff; margin-bottom: 24px; transition: opacity 0.2s;
+  }
+  .btn:hover { opacity: 0.9; }
+
+  .qr-container {
+    display: none; flex-direction: column; align-items: center; gap: 16px;
+  }
+  .qr-container.show { display: flex; }
+  .qr-box {
+    background: #fff; border-radius: 16px; padding: 16px;
+    box-shadow: 0 0 40px rgba(168,85,247,0.2);
+  }
+  .qr-url {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 14px;
+    font-size: 12px; color: var(--muted); word-break: break-all;
+    width: 100%; text-align: left;
+  }
+  .btn-download {
+    background: rgba(255,217,61,0.1); border: 1px solid rgba(255,217,61,0.3);
+    color: var(--accent2); padding: 12px 24px; border-radius: 50px;
+    font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: background 0.2s;
+  }
+  .btn-download:hover { background: rgba(255,217,61,0.2); }
+
+  .back-link {
+    display: block; margin-top: 20px; color: var(--muted);
+    text-decoration: none; font-size: 13px;
+  }
+  .back-link:hover { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📱 Générateur QR Code</h1>
+  <p>Entrez l'URL de votre page de jeu pour générer le QR code à afficher lors de l'événement.</p>
+
+  <div class="input-group">
+    <label>URL du jeu</label>
+    <input type="url" id="urlInput" placeholder="https://votre-site.com/index.html" value="">
+  </div>
+
+  <button class="btn" onclick="generateQR()">🎯 Générer le QR Code</button>
+
+  <div class="qr-container" id="qrContainer">
+    <div class="qr-box" id="qrCode"></div>
+    <div class="qr-url" id="qrUrl"></div>
+    <button class="btn-download" onclick="downloadQR()">📥 Télécharger le QR Code</button>
+  </div>
+
+  <a href="index.html" class="back-link">← Retour au jeu</a>
+</div>
+
+<script>
+let qrInstance = null;
+
+// Pre-fill with current origin
+document.getElementById('urlInput').value = window.location.origin + window.location.pathname.replace('qrcode.html', 'index.html');
+
+function generateQR() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) { alert('Veuillez entrer une URL valide.'); return; }
+
+  const container = document.getElementById('qrContainer');
+  const qrDiv = document.getElementById('qrCode');
+  qrDiv.innerHTML = '';
+
+  qrInstance = new QRCode(qrDiv, {
+    text: url,
+    width: 220,
+    height: 220,
+    colorDark: '#000000',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.H
+  });
+
+  document.getElementById('qrUrl').textContent = url;
+  container.classList.add('show');
+}
+
+function downloadQR() {
+  const canvas = document.getElementById('qrCode').querySelector('canvas');
+  if (!canvas) { alert('Générez d\'abord le QR code.'); return; }
+  const link = document.createElement('a');
+  link.download = 'qrcode-jeu.png';
+  link.href = canvas.toDataURL();
+  link.click();
+}
+</script>
+</body>
+</html>

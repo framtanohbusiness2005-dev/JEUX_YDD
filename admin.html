@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Tableau des Gagnants</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a14;
+    --card: #13131f;
+    --border: #2a2a40;
+    --accent1: #ff6b6b;
+    --accent2: #ffd93d;
+    --accent3: #6bcb77;
+    --purple: #a855f7;
+    --text: #f0f0ff;
+    --muted: #888aaa;
+    --radius: 20px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 30px 20px 60px;
+  }
+  .bg-blob { position: fixed; border-radius: 50%; filter: blur(80px); opacity: 0.1; pointer-events: none; }
+  .blob1 { width: 400px; height: 400px; background: var(--purple); top: -100px; right: -100px; }
+  .blob2 { width: 300px; height: 300px; background: var(--accent2); bottom: 0; left: 0; }
+
+  .container { max-width: 600px; margin: 0 auto; position: relative; z-index: 1; }
+
+  .header { margin-bottom: 30px; }
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    margin-bottom: 20px;
+    transition: color 0.2s;
+  }
+  .back-link:hover { color: var(--text); }
+  .header h1 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 28px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #fff, var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 6px;
+  }
+  .header p { color: var(--muted); font-size: 14px; }
+
+  /* Stats row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    text-align: center;
+  }
+  .stat-card .val {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--accent2);
+  }
+  .stat-card .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+
+  /* Winners list */
+  .section-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 14px;
+  }
+
+  .winner-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: border-color 0.2s;
+  }
+  .winner-card:hover { border-color: var(--accent3); }
+  .winner-rank {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--purple), var(--accent1));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Unbounded', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .winner-info { flex: 1; }
+  .winner-prize {
+    font-weight: 600;
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+  .winner-time { font-size: 12px; color: var(--muted); }
+  .winner-ticket {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent2);
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .winner-ticket-label { font-size: 10px; color: var(--muted); font-family: 'DM Sans', sans-serif; font-weight: 400; text-align: right; margin-top: 2px; }
+
+  .empty-state {
+    background: var(--card);
+    border: 1px dashed var(--border);
+    border-radius: 16px;
+    padding: 40px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; display: block; }
+
+  /* Progress */
+  .progress-section { margin-bottom: 24px; }
+  .progress-bar-container {
+    background: var(--border);
+    border-radius: 50px;
+    height: 10px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 50px;
+    background: linear-gradient(90deg, var(--purple), var(--accent1), var(--accent2));
+    transition: width 0.5s ease;
+  }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* Actions */
+  .actions { display: flex; gap: 12px; margin-top: 28px; }
+  .btn {
+    flex: 1;
+    padding: 13px 20px;
+    border-radius: 50px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+  .btn-danger {
+    background: rgba(255, 107, 107, 0.15);
+    color: var(--accent1);
+    border: 1px solid rgba(255,107,107,0.3);
+  }
+  .btn-danger:hover { background: rgba(255,107,107,0.25); }
+  .btn-export {
+    background: linear-gradient(135deg, var(--purple), var(--accent1));
+    color: #fff;
+  }
+  .btn-export:hover { opacity: 0.9; }
+
+  .confirm-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .confirm-modal.show { display: flex; }
+  .confirm-box {
+    background: var(--card);
+    border: 1px solid var(--accent1);
+    border-radius: 20px;
+    padding: 32px;
+    max-width: 340px;
+    width: 100%;
+    text-align: center;
+  }
+  .confirm-box h3 { font-family: 'Unbounded', sans-serif; font-size: 18px; margin-bottom: 10px; }
+  .confirm-box p { color: var(--muted); font-size: 13px; margin-bottom: 24px; line-height: 1.5; }
+  .confirm-actions { display: flex; gap: 10px; }
+</style>
+</head>
+<body>
+
+<div class="bg-blob blob1"></div>
+<div class="bg-blob blob2"></div>
+
+<div class="container">
+  <div class="header">
+    <a href="index.html" class="back-link">← Retour au jeu</a>
+    <h1>🏆 Tableau Admin</h1>
+    <p>Liste des gagnants de l'événement</p>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="val" id="statWinners">0</div>
+      <div class="lbl">Gagnants</div>
+    </div>
+    <div class="stat-card">
+      <div class="val" id="statRemaining">5</div>
+      <div class="lbl">Restants</div>
+    </div>
+    <div class="stat-card">
+      <div class="val" id="statStatus">🟢</div>
+      <div class="lbl">Statut</div>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-section">
+    <div class="section-title">Progression des lots</div>
+    <div class="progress-bar-container">
+      <div class="progress-bar-fill" id="progressBar" style="width: 0%"></div>
+    </div>
+    <div class="progress-label">
+      <span>0 lots distribués</span>
+      <span>5 lots au total</span>
+    </div>
+  </div>
+
+  <!-- Winners -->
+  <div class="section-title">🎁 Gagnants</div>
+  <div id="winnersList"></div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn btn-export" onclick="exportCSV()">📥 Exporter CSV</button>
+    <button class="btn btn-danger" onclick="document.getElementById('confirmModal').classList.add('show')">🗑️ Réinitialiser</button>
+  </div>
+</div>
+
+<!-- Confirm modal -->
+<div class="confirm-modal" id="confirmModal">
+  <div class="confirm-box">
+    <h3>⚠️ Attention</h3>
+    <p>Cette action va supprimer tous les gagnants enregistrés. Cette action est irréversible.</p>
+    <div class="confirm-actions">
+      <button class="btn btn-export" onclick="document.getElementById('confirmModal').classList.remove('show')">Annuler</button>
+      <button class="btn btn-danger" onclick="resetAll()">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function loadData() {
+  const winners = JSON.parse(localStorage.getItem('scratchWinners') || '[]');
+  const count = winners.length;
+  const remaining = 5 - count;
+
+  document.getElementById('statWinners').textContent = count;
+  document.getElementById('statRemaining').textContent = remaining;
+  document.getElementById('statStatus').textContent = remaining > 0 ? '🟢' : '🔴';
+  document.getElementById('progressBar').style.width = (count / 5 * 100) + '%';
+
+  const list = document.getElementById('winnersList');
+
+  if (winners.length === 0) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <span class="empty-icon">🎲</span>
+        Aucun gagnant pour le moment.<br>Le jeu est en attente de participants.
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = '';
+  winners.forEach((w, i) => {
+    const card = document.createElement('div');
+    card.className = 'winner-card';
+    card.innerHTML = `
+      <div class="winner-rank">${i + 1}</div>
+      <div class="winner-info">
+        <div class="winner-prize">${w.prize}</div>
+        <div class="winner-time">🕐 ${w.time}</div>
+      </div>
+      <div>
+        <div class="winner-ticket">${w.ticket}</div>
+        <div class="winner-ticket-label">Réf. ticket</div>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+function resetAll() {
+  localStorage.removeItem('scratchWinners');
+  document.getElementById('confirmModal').classList.remove('show');
+  loadData();
+}
+
+function exportCSV() {
+  const winners = JSON.parse(localStorage.getItem('scratchWinners') || '[]');
+  if (winners.length === 0) { alert('Aucun gagnant à exporter.'); return; }
+  let csv = 'Rang,Lot,Ticket,Date\n';
+  winners.forEach((w, i) => {
+    csv += `${i + 1},"${w.prize}","${w.ticket}","${w.time}"\n`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'gagnants_evenement.csv';
+  a.click();
+}
+
+loadData();
+setInterval(loadData, 3000); // Auto-refresh every 3s
+</script>
+</body>
+</html>

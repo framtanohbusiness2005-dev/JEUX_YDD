@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Jeu à Gratter — Événement</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a14;
+    --card: #13131f;
+    --border: #2a2a40;
+    --accent1: #ff6b6b;
+    --accent2: #ffd93d;
+    --accent3: #6bcb77;
+    --purple: #a855f7;
+    --text: #f0f0ff;
+    --muted: #888aaa;
+    --scratch-color: #c0c0c8;
+    --scratch-shine: #d8d8e0;
+    --radius: 20px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  /* Background blobs */
+  .bg-blob {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.15;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .blob1 { width: 400px; height: 400px; background: var(--purple); top: -100px; right: -100px; }
+  .blob2 { width: 300px; height: 300px; background: var(--accent1); bottom: 0; left: -80px; }
+  .blob3 { width: 250px; height: 250px; background: var(--accent2); top: 40%; left: 50%; transform: translateX(-50%); }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 480px;
+    padding: 30px 20px 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+
+  /* Header */
+  .header { text-align: center; }
+  .logo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, var(--purple), var(--accent1));
+    padding: 6px 16px;
+    border-radius: 50px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .header h1 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(22px, 6vw, 32px);
+    font-weight: 900;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff 0%, var(--accent2) 50%, var(--accent1) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header p {
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 10px;
+    line-height: 1.5;
+  }
+
+  /* Wins counter */
+  .wins-banner {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .wins-banner .label { font-size: 13px; color: var(--muted); }
+  .wins-banner .counter {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .wins-banner .counter span { color: var(--accent2); }
+  .wins-banner .dots {
+    display: flex;
+    gap: 6px;
+  }
+  .wins-banner .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: all 0.4s ease;
+  }
+  .wins-banner .dot.filled {
+    background: linear-gradient(135deg, var(--accent2), var(--accent1));
+    box-shadow: 0 0 8px rgba(255, 217, 61, 0.5);
+  }
+
+  /* Scratch card */
+  .scratch-card {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .scratch-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(168,85,247,0.05), rgba(255,107,107,0.05));
+    pointer-events: none;
+  }
+  .scratch-card h2 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* Scratch zones */
+  .scratch-zones {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .scratch-zone {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    border-radius: 16px;
+    overflow: hidden;
+    cursor: crosshair;
+    flex-shrink: 0;
+  }
+
+  .zone-reveal {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 16px;
+    font-weight: 700;
+    font-size: 11px;
+    text-align: center;
+    padding: 8px;
+    line-height: 1.3;
+  }
+  .zone-reveal .prize-icon { font-size: 28px; }
+  .zone-reveal .prize-label { font-size: 10px; color: rgba(255,255,255,0.85); line-height: 1.2; }
+
+  .zone-reveal.win {
+    background: linear-gradient(135deg, #1a3a2a, #0d2a18);
+    border: 2px solid var(--accent3);
+    color: var(--accent3);
+  }
+  .zone-reveal.lose {
+    background: linear-gradient(135deg, #2a1a1a, #1a0d0d);
+    border: 2px solid #ff4444;
+    color: #ff6666;
+  }
+  .zone-reveal.hidden-yet {
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border: 2px dashed var(--border);
+    color: var(--muted);
+  }
+
+  canvas.scratch-canvas {
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    touch-action: none;
+    z-index: 2;
+  }
+
+  .scratch-hint {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .scratch-hint .finger { font-size: 18px; animation: wiggle 1.5s infinite; }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-15deg); }
+    75% { transform: rotate(15deg); }
+  }
+
+  /* Result overlay */
+  .result-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(10px);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .result-overlay.show { display: flex; }
+
+  .result-box {
+    background: var(--card);
+    border-radius: 28px;
+    padding: 40px 30px;
+    max-width: 380px;
+    width: 100%;
+    text-align: center;
+    border: 1px solid var(--border);
+    animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    overflow: hidden;
+  }
+  @keyframes popIn {
+    from { transform: scale(0.5); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .result-box.win-box { border-color: var(--accent3); }
+  .result-box.win-box::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 0%, rgba(107,203,119,0.12), transparent 60%);
+  }
+  .result-box.lose-box { border-color: var(--border); }
+
+  .result-emoji { font-size: 64px; margin-bottom: 16px; display: block; }
+  .result-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 22px;
+    font-weight: 900;
+    margin-bottom: 10px;
+  }
+  .result-title.win-title {
+    background: linear-gradient(135deg, var(--accent3), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .result-title.lose-title { color: var(--text); }
+  .result-desc {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 24px;
+  }
+  .prize-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--accent3), #3a9a4a);
+    color: #fff;
+    font-family: 'Unbounded', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 22px;
+    border-radius: 50px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 20px rgba(107,203,119,0.3);
+  }
+  .ticket-number {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--accent2);
+    letter-spacing: 4px;
+    margin-bottom: 8px;
+  }
+  .ticket-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 28px;
+    border-radius: 50px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    width: 100%;
+    margin-top: 8px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--purple), var(--accent1));
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(168,85,247,0.3);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(168,85,247,0.4); }
+  .btn-secondary {
+    background: var(--border);
+    color: var(--text);
+  }
+  .btn-secondary:hover { background: #3a3a55; }
+
+  /* Confetti */
+  .confetti-container {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 99;
+    overflow: hidden;
+  }
+  .confetti-piece {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    top: -20px;
+    animation: confettiFall linear forwards;
+  }
+  @keyframes confettiFall {
+    to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--border);
+    padding-top: 10px;
+  }
+  .footer a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+
+  /* All won state */
+  .all-won-message {
+    width: 100%;
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    text-align: center;
+    display: none;
+  }
+  .all-won-message.show { display: block; }
+  .all-won-message h3 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 16px;
+    color: var(--accent2);
+    margin-bottom: 8px;
+  }
+  .all-won-message p { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- Background -->
+<div class="bg-blob blob1"></div>
+<div class="bg-blob blob2"></div>
+<div class="bg-blob blob3"></div>
+
+<!-- Confetti container -->
+<div class="confetti-container" id="confettiContainer"></div>
+
+<!-- Result overlay -->
+<div class="result-overlay" id="resultOverlay">
+  <div class="result-box" id="resultBox">
+    <span class="result-emoji" id="resultEmoji">🎉</span>
+    <div class="result-title" id="resultTitle">Félicitations !</div>
+    <div class="result-desc" id="resultDesc"></div>
+    <div id="prizeSection"></div>
+    <button class="btn btn-primary" id="resultBtn" onclick="closeResult()">Fermer</button>
+  </div>
+</div>
+
+<!-- Main content -->
+<div class="container">
+
+  <div class="header">
+    <div class="logo-badge">✨ Événement d'entreprise</div>
+    <h1>Grattez &<br>Gagnez !</h1>
+    <p>Grattez les 3 cases pour découvrir<br>si vous êtes l'un des heureux gagnants.</p>
+  </div>
+
+  <!-- Wins counter -->
+  <div class="wins-banner">
+    <div>
+      <div class="label">Gagnants</div>
+      <div class="counter"><span id="winCount">0</span> / 5</div>
+    </div>
+    <div class="dots" id="winDots">
+      <div class="dot" id="dot0"></div>
+      <div class="dot" id="dot1"></div>
+      <div class="dot" id="dot2"></div>
+      <div class="dot" id="dot3"></div>
+      <div class="dot" id="dot4"></div>
+    </div>
+  </div>
+
+  <!-- Scratch card -->
+  <div class="scratch-card" id="scratchCard">
+    <h2>🎯 Votre carte</h2>
+    <div class="scratch-zones" id="scratchZones"></div>
+    <div class="scratch-hint" id="scratchHint">
+      <span class="finger">☝️</span>
+      <span>Grattez les cases avec votre doigt</span>
+    </div>
+  </div>
+
+  <div class="all-won-message" id="allWonMsg">
+    <h3>🏆 Tous les lots ont été remportés !</h3>
+    <p>Merci d'avoir participé à notre événement.<br>Bonne continuation !</p>
+  </div>
+
+  <div class="footer">
+    <a href="admin.html">🔑 Accès admin</a>
+  </div>
+
+</div>
+
+<script>
+// ===== CONFIG =====
+const MAX_WINNERS = 5;
+const PRIZES = [
+  { icon: '🎁', label: 'Lot Surprise', type: 'gift' },
+  { icon: '🎫', label: 'Ticket Tombola', type: 'ticket' },
+  { icon: '🏆', label: 'Lot VIP', type: 'gift' },
+  { icon: '🎫', label: 'Ticket Tombola', type: 'ticket' },
+  { icon: '🎁', label: 'Lot Spécial', type: 'gift' },
+];
+
+// ===== STATE =====
+let winners = JSON.parse(localStorage.getItem('scratchWinners') || '[]');
+let cardRevealed = false;
+let zones = [];
+let zoneResults = [];
+let scratchedCount = 0;
+let isWinner = false;
+let assignedPrize = null;
+
+// ===== INIT =====
+function init() {
+  updateWinsBanner();
+  generateCard();
+  if (winners.length >= MAX_WINNERS) {
+    document.getElementById('allWonMsg').classList.add('show');
+    document.getElementById('scratchCard').style.opacity = '0.4';
+    document.getElementById('scratchCard').style.pointerEvents = 'none';
+    document.getElementById('scratchHint').style.display = 'none';
+  }
+}
+
+function updateWinsBanner() {
+  document.getElementById('winCount').textContent = winners.length;
+  for (let i = 0; i < 5; i++) {
+    document.getElementById('dot' + i).classList.toggle('filled', i < winners.length);
+  }
+}
+
+function generateCard() {
+  const container = document.getElementById('scratchZones');
+  container.innerHTML = '';
+  zones = [];
+  zoneResults = [];
+  scratchedCount = 0;
+  cardRevealed = false;
+
+  // Decide win or lose
+  const remainingWins = MAX_WINNERS - winners.length;
+  isWinner = remainingWins > 0 && Math.random() < 0.35;
+
+  if (isWinner) {
+    assignedPrize = PRIZES[winners.length] || PRIZES[0];
+  }
+
+  // Build 3 zones: if winner, one random zone shows win
+  const winZone = isWinner ? Math.floor(Math.random() * 3) : -1;
+
+  for (let i = 0; i < 3; i++) {
+    const isWin = (i === winZone);
+    zoneResults.push(isWin);
+
+    const zoneEl = document.createElement('div');
+    zoneEl.className = 'scratch-zone';
+    zoneEl.id = 'zone' + i;
+
+    // Reveal layer
+    const reveal = document.createElement('div');
+    reveal.className = 'zone-reveal ' + (isWin ? 'win' : 'lose');
+    const icon = document.createElement('div');
+    icon.className = 'prize-icon';
+    icon.textContent = isWin ? (assignedPrize ? assignedPrize.icon : '🎁') : '❌';
+    const lbl = document.createElement('div');
+    lbl.className = 'prize-label';
+    lbl.textContent = isWin ? (assignedPrize ? assignedPrize.label : 'Lot') : 'Perdu';
+    reveal.appendChild(icon);
+    reveal.appendChild(lbl);
+    zoneEl.appendChild(reveal);
+
+    // Scratch canvas
+    const canvas = document.createElement('canvas');
+    canvas.className = 'scratch-canvas';
+    canvas.width = 100;
+    canvas.height = 100;
+    zoneEl.appendChild(canvas);
+    container.appendChild(zoneEl);
+
+    // Draw scratch surface
+    const ctx = canvas.getContext('2d');
+    drawScratchSurface(ctx, canvas.width, canvas.height);
+
+    // Attach events
+    let isDrawing = false;
+    let revealed = false;
+
+    function getPos(e, canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+    }
+
+    function scratch(e) {
+      e.preventDefault();
+      if (revealed) return;
+      const pos = getPos(e, canvas);
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Check reveal %
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      let transparent = 0;
+      for (let j = 3; j < imageData.data.length; j += 4) {
+        if (imageData.data[j] === 0) transparent++;
+      }
+      const pct = transparent / (canvas.width * canvas.height);
+      if (pct > 0.55 && !revealed) {
+        revealed = true;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        scratchedCount++;
+        if (scratchedCount === 3) onAllScratched();
+      }
+    }
+
+    canvas.addEventListener('mousedown', (e) => { isDrawing = true; scratch(e); });
+    canvas.addEventListener('mousemove', (e) => { if (isDrawing) scratch(e); });
+    canvas.addEventListener('mouseup', () => { isDrawing = false; });
+    canvas.addEventListener('touchstart', (e) => { isDrawing = true; scratch(e); }, { passive: false });
+    canvas.addEventListener('touchmove', (e) => { if (isDrawing) scratch(e); }, { passive: false });
+    canvas.addEventListener('touchend', () => { isDrawing = false; });
+
+    zones.push({ canvas, ctx, revealed: false });
+  }
+}
+
+function drawScratchSurface(ctx, w, h) {
+  // Silver gradient
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, '#b0b0bc');
+  grad.addColorStop(0.4, '#d4d4de');
+  grad.addColorStop(0.6, '#c8c8d0');
+  grad.addColorStop(1, '#a0a0ac');
+  ctx.fillStyle = grad;
+  ctx.roundRect(0, 0, w, h, 16);
+  ctx.fill();
+
+  // Shine streaks
+  ctx.globalAlpha = 0.18;
+  for (let i = 0; i < 5; i++) {
+    const x = Math.random() * w;
+    const lineGrad = ctx.createLinearGradient(x, 0, x + 20, h);
+    lineGrad.addColorStop(0, 'transparent');
+    lineGrad.addColorStop(0.5, 'white');
+    lineGrad.addColorStop(1, 'transparent');
+    ctx.fillStyle = lineGrad;
+    ctx.fillRect(x, 0, 12, h);
+  }
+  ctx.globalAlpha = 1;
+
+  // Coin icon hint
+  ctx.globalAlpha = 0.35;
+  ctx.font = '22px serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#808090';
+  ctx.fillText('🪙', w/2, h/2);
+  ctx.globalAlpha = 1;
+}
+
+function onAllScratched() {
+  cardRevealed = true;
+  document.getElementById('scratchHint').style.display = 'none';
+
+  setTimeout(() => {
+    if (isWinner && winners.length < MAX_WINNERS) {
+      showWinResult();
+    } else {
+      showLoseResult();
+    }
+  }, 600);
+}
+
+function showWinResult() {
+  const prize = assignedPrize;
+  const ticketNum = 'T' + String(Math.floor(Math.random() * 90000) + 10000);
+  const timestamp = new Date().toLocaleString('fr-FR');
+
+  // Save winner
+  winners.push({ prize: prize.label, ticket: ticketNum, time: timestamp });
+  localStorage.setItem('scratchWinners', JSON.stringify(winners));
+  updateWinsBanner();
+
+  // Show overlay
+  const box = document.getElementById('resultBox');
+  box.className = 'result-box win-box';
+  document.getElementById('resultEmoji').textContent = prize.icon;
+  const title = document.getElementById('resultTitle');
+  title.className = 'result-title win-title';
+  title.textContent = '🎉 Vous avez gagné !';
+  document.getElementById('resultDesc').textContent = 'Félicitations ! Présentez ce résultat à l\'organisateur pour récupérer votre lot.';
+
+  const prizeSection = document.getElementById('prizeSection');
+  prizeSection.innerHTML = `
+    <div class="prize-badge">${prize.icon} ${prize.label}</div><br>
+    <div class="ticket-number">${ticketNum}</div>
+    <div class="ticket-label">Numéro de référence</div>
+    <br>
+  `;
+
+  const btn = document.getElementById('resultBtn');
+  btn.className = 'btn btn-primary';
+  btn.textContent = '✅ J\'ai noté mon numéro';
+
+  document.getElementById('resultOverlay').classList.add('show');
+  launchConfetti();
+
+  if (winners.length >= MAX_WINNERS) {
+    document.getElementById('allWonMsg').classList.add('show');
+  }
+}
+
+function showLoseResult() {
+  const box = document.getElementById('resultBox');
+  box.className = 'result-box lose-box';
+  document.getElementById('resultEmoji').textContent = '😔';
+  const title = document.getElementById('resultTitle');
+  title.className = 'result-title lose-title';
+  title.textContent = 'Pas de chance...';
+  document.getElementById('resultDesc').textContent = 'Ce n\'est pas votre tour cette fois-ci. Mais vous pouvez réessayer !';
+  document.getElementById('prizeSection').innerHTML = '';
+  const btn = document.getElementById('resultBtn');
+  btn.className = 'btn btn-primary';
+  btn.textContent = '🔄 Réessayer';
+  document.getElementById('resultOverlay').classList.add('show');
+}
+
+function closeResult() {
+  document.getElementById('resultOverlay').classList.remove('show');
+  if (!isWinner || winners.length <= MAX_WINNERS) {
+    generateCard(); // Allow replay
+  }
+}
+
+function launchConfetti() {
+  const colors = ['#ff6b6b', '#ffd93d', '#6bcb77', '#a855f7', '#60a5fa', '#fff'];
+  const container = document.getElementById('confettiContainer');
+  container.innerHTML = '';
+  for (let i = 0; i < 80; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random() * 100 + 'vw';
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.width = (Math.random() * 8 + 6) + 'px';
+    piece.style.height = (Math.random() * 8 + 6) + 'px';
+    piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    piece.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
+    piece.style.animationDelay = (Math.random() * 0.8) + 's';
+    container.appendChild(piece);
+  }
+  setTimeout(() => container.innerHTML = '', 4000);
+}
+
+init();
+</script>
+</body>
+</html>
